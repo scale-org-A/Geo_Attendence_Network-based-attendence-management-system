@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard | Geo-Attendance</title>
+    <link rel="icon" type="image/png" href="./favicon.png">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/app.js" defer></script>
+</head>
+
+<body>
+    <div class="bg-blobs">
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo">
+                <span class="gradient-text">VTU_Teacher Portal</span>
+            </div>
+            <button class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <div class="nav-menu">
+                <div id="access-key-badge"
+                    style="background: rgba(99, 102, 241, 0.1); border: 1px dashed var(--primary); padding: 0.3rem 0.6rem; border-radius: 6px; display: none; text-align: left;">
+                    <span
+                        style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; display: block; line-height: 1;">Access
+                        Key</span>
+                    <span id="nav-access-key"
+                        style="color: var(--primary); font-family: monospace; font-weight: bold; font-size: 0.9rem;">----</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: center;">
+                    <span id="nav-username" style="color: var(--text-muted); font-size: 0.9rem;">Teacher Name</span>
+                    <button onclick="app.logout()" class="btn btn-logout">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="grid grid-2">
+            <!-- Session Controls -->
+            <div class="glass-card">
+                <h2>Attendance Session</h2>
+                <div id="session-inactive">
+                    <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Start a new session to allow students to
+                        mark attendance.</p>
+                    <div class="input-group">
+                        <label>Subject / Class Name</label>
+                        <input type="text" id="session-subject" placeholder="e.g. Mathematics - CS101"
+                            style="background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); color: white; padding: 0.5rem; border-radius: 8px; width: 100%; margin-bottom: 1rem;">
+                    </div>
+                    <div class="input-group">
+                        <label>Session Duration</label>
+                        <select id="session-duration"
+                            style="background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); color: white; padding: 0.5rem; border-radius: 8px; width: 100%; margin-bottom: 1rem;">
+                            <option value="5">5 Minutes</option>
+                            <option value="10" selected>10 Minutes</option>
+                            <option value="15">15 Minutes</option>
+                            <option value="30">30 Minutes</option>
+                        </select>
+                    </div>
+                    <button id="btn-start" class="btn btn-primary" style="width: 100%;">Start Session</button>
+                </div>
+
+                <div id="session-active" style="display: none; text-align: center;">
+                    <h3 id="active-subject" class="gradient-text" style="font-size: 1.5rem; margin-bottom: 1rem;">
+                        Subject</h3>
+                    <div id="qr-container"
+                        style="background: white; padding: 1rem; border-radius: 12px; display: inline-block; margin-bottom: 1rem;">
+                        <img id="qr-image" src="" alt="QR Code" style="max-width: 250px;">
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <span style="color: var(--text-muted); font-size: 0.8rem;">Manual Entry Token:</span>
+                        <h4 id="display-token"
+                            style="color: var(--primary); font-family: monospace; letter-spacing: 2px; margin-top: 0.2rem;">
+                            ----</h4>
+                    </div>
+                    <p id="countdown" style="color: var(--secondary); font-weight: 600; margin-bottom: 1rem;">Expires in
+                        --:--</p>
+                    <div
+                        style="background: rgba(16,185,129,0.1); padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem;">
+                        <span
+                            style="display: block; font-size: 0.8rem; color: var(--accent); text-transform: uppercase;">Students
+                            Present</span>
+                        <h2 id="live-count" style="font-size: 3rem; color: var(--accent);">0</h2>
+                    </div>
+
+                    <div id="live-presence-container" style="margin-top: 1.5rem; text-align: left;">
+                        <span
+                            style="display: block; font-size: 0.8rem; color: var(--accent); text-transform: uppercase; margin-bottom: 0.5rem;">Live
+                            Presence List</span>
+                        <div
+                            style="max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 0.5rem;">
+                            <table style="width: 100%; font-size: 0.8rem; border-collapse: collapse;">
+                                <tbody id="live-presence-list">
+                                    <!-- Live list here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <button id="btn-end" class="btn btn-secondary"
+                        style="width: 100%; border-color: var(--secondary); color: var(--secondary); margin-top: 1rem;">End
+                        Session Manually</button>
+                </div>
+            </div>
+
+            <!-- My Students -->
+            <div class="glass-card">
+                <h2>My Students</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">List of all students
+                    linked to your access key.</p>
+                <div id="approved-list" style="max-height: 400px; overflow-y: auto;">
+                    <!-- List items here -->
+                </div>
+            </div>
+
+            <!-- Student Approvals -->
+            <div class="glass-card">
+                <h2>Pending Approvals</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">Review student
+                    registration requests.</p>
+                <div id="pending-list" style="max-height: 200px; overflow-y: auto;">
+                    <!-- List items here -->
+                </div>
+                <button id="btn-approve-all" class="btn btn-primary"
+                    style="width: 100%; margin-top: 1rem; background: var(--accent);">Approve All Pending</button>
+
+                <div style="margin-top: 2rem; border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
+                    <h3>Daily Report</h3>
+                    <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1rem;">Download all session
+                        records for a specific date.</p>
+                    <div class="input-group">
+                        <label>Select Date</label>
+                        <input type="date" id="report-date"
+                            style="background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); color: white; padding: 0.5rem; border-radius: 8px; width: 100%;">
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                        <button id="btn-daily-report" class="btn btn-primary" style="flex: 1;">PDF</button>
+                        <button id="btn-daily-report-csv" class="btn btn-secondary" style="flex: 1;">Excel
+                            (CSV)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Session History -->
+        <div class="glass-card" style="margin-top: 2rem;">
+            <h2>Recent Sessions</h2>
+            <div class="table-responsive">
+                <table style="width: 100%; border-collapse: collapse; min-width: 600px;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--glass-border); text-align: left;">
+                            <th style="padding: 1rem 0;">Subject</th>
+                            <th style="padding: 1rem 0;">Date & Time</th>
+                            <th style="padding: 1rem 0;">Status</th>
+                            <th style="padding: 1rem 0; text-align: right;">Reports</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table">
+                        <!-- History loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        let currentSessionId = null;
+        let statsInterval = null;
+        let timerInterval = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!app.user || !app.user.roles.includes('ROLE_TEACHER')) {
+                window.location.href = 'auth.html';
+            }
+            loadPendingStudents();
+            // loadHistory(); // Implement if needed
+
+            document.getElementById('btn-start').onclick = startSession;
+            document.getElementById('btn-end').onclick = endSession;
+            document.getElementById('btn-daily-report').onclick = downloadDailyReport;
+            document.getElementById('btn-daily-report-csv').onclick = () => downloadDailyReport(true);
+            document.getElementById('btn-approve-all').onclick = approveAll;
+            loadHistory();
+            loadApprovedStudents();
+            showAccessKey();
+        });
+
+        function showAccessKey() {
+            if (app.user && app.user.accessKey) {
+                document.getElementById('access-key-badge').style.display = 'block';
+                document.getElementById('nav-access-key').innerText = app.user.accessKey;
+            }
+        }
+
+        async function loadApprovedStudents() {
+            const list = document.getElementById('approved-list');
+            try {
+                const students = await app.request('/teacher/my-students');
+                if (students.length === 0) {
+                    list.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 2rem;">No students found.</p>';
+                    return;
+                }
+                list.innerHTML = '';
+                students.forEach(s => {
+                    const div = document.createElement('div');
+                    div.className = 'glass-card';
+                    div.style.padding = '1rem';
+                    div.style.marginBottom = '0.5rem';
+                    div.style.background = 'rgba(255,255,255,0.03)';
+                    div.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h4 style="margin: 0;">${s.user.name}</h4>
+                                <small style="color: var(--text-muted)">${s.vtuNo} | ${s.branch} Sem ${s.semester}</small>
+                            </div>
+                            <button onclick="deleteStudent(${s.id}, '${s.user.name}')" class="btn btn-logout" style="padding: 0.3rem 0.6rem; font-size: 0.7rem; border-color: var(--secondary); color: var(--secondary); background: transparent;">Delete</button>
+                        </div>
+                    `;
+                    list.appendChild(div);
+                });
+            } catch (err) { }
+        }
+
+        async function loadHistory() {
+            const historyTable = document.getElementById('history-table');
+            try {
+                const sessions = await app.request('/teacher/history');
+                historyTable.innerHTML = '';
+                sessions.forEach(s => {
+                    const tr = document.createElement('tr');
+                    tr.style.borderBottom = '1px solid var(--glass-border)';
+                    tr.innerHTML = `
+                        <td style="padding: 1rem 0;">${s.subject}</td>
+                        <td style="padding: 1rem 0;">${new Date(s.startTime).toLocaleString()}</td>
+                        <td style="padding: 1rem 0;"><span style="color: ${s.active ? 'var(--accent)' : 'var(--text-muted)'}">${s.active ? 'Active' : 'Ended'}</span></td>
+                        <td style="padding: 1rem 0; text-align: right;">
+                            <div style="display: flex; gap: 0.3rem; justify-content: flex-end;">
+                                <button onclick="downloadSessionReport(${s.id})" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.7rem;">PDF</button>
+                                <button onclick="downloadSessionReport(${s.id}, true)" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.7rem; border-color: var(--accent); color: var(--accent);">CSV</button>
+                            </div>
+                        </td>
+                    `;
+                    historyTable.appendChild(tr);
+                });
+            } catch (err) { }
+        }
+
+        async function downloadSessionReport(id, isCsv = false) {
+            try {
+                const urlPath = isCsv ? `/teacher/report/csv/${id}` : `/teacher/report/${id}`;
+                const blob = await app.request(urlPath);
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `session_report_${id}.${isCsv ? 'csv' : 'pdf'}`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            } catch (err) { }
+        }
+
+        async function downloadDailyReport(isCsv = false) {
+            const date = document.getElementById('report-date').value;
+            if (!date) return app.showToast('Please select a date', 'danger');
+
+            try {
+                const urlPath = isCsv ? `/teacher/report/date/csv/${date}` : `/teacher/report/date/${date}`;
+                const blob = await app.request(urlPath);
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `daily_report_${date}.${isCsv ? 'csv' : 'pdf'}`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            } catch (err) { }
+        }
+
+        async function loadPendingStudents() {
+            const list = document.getElementById('pending-list');
+            try {
+                const students = await app.request('/teacher/pending-students');
+                if (students.length === 0) {
+                    list.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 2rem;">No pending approvals.</p>';
+                    return;
+                }
+                list.innerHTML = '';
+                students.forEach(s => {
+                    const div = document.createElement('div');
+                    div.className = 'glass-card';
+                    div.style.padding = '1rem';
+                    div.style.marginBottom = '1rem';
+                    div.style.background = 'rgba(255,255,255,0.03)';
+                    div.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h4 style="margin: 0;">${s.user.name}</h4>
+                                <small style="color: var(--text-muted)">${s.vtuNo} | ${s.branch} Sem ${s.semester}</small>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button onclick="approve(${s.id})" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;">Approve</button>
+                                <button onclick="reject(${s.id})" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.75rem;">Reject</button>
+                            </div>
+                        </div>
+                    `;
+                    list.appendChild(div);
+                });
+            } catch (err) { }
+        }
+
+        async function approve(id) {
+            await app.request(`/teacher/approve-student/${id}`, { method: 'POST' });
+            app.showToast('Student Approved');
+            loadPendingStudents();
+            loadApprovedStudents();
+        }
+
+        async function reject(id) {
+            await app.request(`/teacher/reject-student/${id}`, { method: 'POST' });
+            app.showToast('Student Rejected');
+            loadPendingStudents();
+            loadApprovedStudents();
+        }
+
+        async function deleteStudent(id, name) {
+            if (!confirm(`Are you sure you want to PERMANENTLY delete student: ${name}? This will also remove their user account and all attendance history.`)) return;
+            try {
+                await app.request(`/teacher/students/${id}`, { method: 'DELETE' });
+                app.showToast('Student Removed');
+                loadApprovedStudents();
+            } catch (err) { }
+        }
+
+        async function approveAll() {
+            if (!confirm('Approve all pending registration requests?')) return;
+            try {
+                await app.request('/teacher/approve-all', { method: 'POST' });
+                app.showToast('All Students Approved');
+                loadPendingStudents();
+                loadApprovedStudents();
+            } catch (err) { }
+        }
+
+        async function startSession() {
+            const subjectEl = document.getElementById('session-subject');
+            const durationEl = document.getElementById('session-duration');
+
+            if (!subjectEl || !durationEl) {
+                console.error('Critical elements missing: subject or duration');
+                return app.showToast('UI Error: Missing input fields', 'danger');
+            }
+
+            const subject = subjectEl.value.trim();
+            const durationMinutes = parseInt(durationEl.value);
+
+            if (!subject) return app.showToast('Please enter a subject name', 'danger');
+
+            try {
+                app.showToast('Starting session...', 'info');
+                const res = await app.request('/teacher/start-session', {
+                    method: 'POST',
+                    body: JSON.stringify({ subject, durationMinutes })
+                });
+
+                if (res && res.qrCode) {
+                    currentSessionId = res.sessionId;
+                    document.getElementById('qr-image').src = `data:image/png;base64,${res.qrCode}`;
+                    document.getElementById('display-token').innerText = res.qrToken || '----';
+                    document.getElementById('active-subject').innerText = subject;
+
+                    document.getElementById('session-inactive').style.display = 'none';
+                    document.getElementById('session-active').style.display = 'block';
+
+                    app.showToast('Session Started Successfully');
+
+                    // Start timer and polling
+                    startTimer(durationMinutes);
+                    statsInterval = setInterval(updateLiveCount, 3000);
+                } else {
+                    throw new Error('Invalid response from server');
+                }
+            } catch (err) {
+                console.error('Failed to start session:', err);
+                app.showToast(err.message || 'Failed to start session', 'danger');
+            }
+        }
+
+        function startTimer(minutes) {
+            let seconds = minutes * 60;
+            const countdownEl = document.getElementById('countdown');
+
+            if (timerInterval) clearInterval(timerInterval);
+
+            timerInterval = setInterval(() => {
+                const m = Math.floor(seconds / 60);
+                const s = seconds % 60;
+                countdownEl.innerText = `Expires in ${m}:${s < 10 ? '0' : ''}${s}`;
+
+                if (seconds <= 0) {
+                    clearInterval(timerInterval);
+                    countdownEl.innerText = 'Session Expired (QR Invalid)';
+                    countdownEl.style.color = '#ef4444';
+                }
+                seconds--;
+            }, 1000);
+        }
+
+        async function updateLiveCount() {
+            if (!currentSessionId) return;
+            try {
+                const attList = await app.request(`/teacher/session/${currentSessionId}/attendance`);
+                document.getElementById('live-count').innerText = attList.length;
+
+                const liveList = document.getElementById('live-presence-list');
+                liveList.innerHTML = '';
+                attList.forEach(att => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="padding: 0.3rem 0; color: white;">${att.student.user.name}</td>
+                        <td style="padding: 0.3rem 0; text-align: right; color: var(--text-muted);">${att.student.vtuNo}</td>
+                    `;
+                    liveList.appendChild(tr);
+                });
+            } catch (err) { }
+        }
+
+        async function endSession() {
+            if (!currentSessionId) return;
+            try {
+                await app.request(`/teacher/end-session/${currentSessionId}`, { method: 'POST' });
+                clearInterval(statsInterval);
+                if (timerInterval) clearInterval(timerInterval);
+                document.getElementById('session-inactive').style.display = 'block';
+                document.getElementById('session-active').style.display = 'none';
+                app.showToast('Session Ended');
+                currentSessionId = null;
+            } catch (err) { }
+        }
+
+        // Add dummy logic for PDF download in table if needed
+    </script>
+</body>
+
+</html>
